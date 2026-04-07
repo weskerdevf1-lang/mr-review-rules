@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{项目名} Code Review 报告</title>
+  <style>
+    :root {
+      --bg:#0f1117;--surface:#1a1d27;--surface2:#222636;--border:#2e3346;
+      --text:#e2e4ed;--text-sec:#8b90a8;
+      --high:#ff4d4d;--high-bg:rgba(255,77,77,.1);--high-border:rgba(255,77,77,.35);
+      --mid:#f5a623;--mid-bg:rgba(245,166,35,.1);--mid-border:rgba(245,166,35,.35);
+      --low:#4a9eff;--low-bg:rgba(74,158,255,.1);--low-border:rgba(74,158,255,.35);
+      --pass:#3ddc84;--accent:#9b59ff;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{background:var(--bg);color:var(--text);font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;font-size:14px;line-height:1.6;padding:40px 20px 80px;}
+    .container{max-width:1100px;margin:0 auto;}
+    .report-header{border-bottom:1px solid var(--border);padding-bottom:32px;margin-bottom:36px;}
+    .report-header h1{font-size:26px;font-weight:700;color:#fff;margin-bottom:8px;}
+    .report-header p{color:var(--text-sec);font-size:13px;}
+    .meta-row{display:flex;gap:24px;margin-top:14px;flex-wrap:wrap;}
+    .meta-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-sec);}
+    .meta-item strong{color:var(--text);}
+    .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:40px;}
+    .summary-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center;}
+    .summary-card .num{font-size:40px;font-weight:700;line-height:1;margin-bottom:6px;}
+    .summary-card .label{font-size:13px;color:var(--text-sec);}
+    .card-high .num{color:var(--high);}.card-mid .num{color:var(--mid);}.card-low .num{color:var(--low);}.card-total .num{color:var(--accent);}.card-files .num{color:var(--pass);}
+    .section-title{font-size:18px;font-weight:600;color:#fff;margin-bottom:20px;display:flex;align-items:center;gap:10px;}
+    .section-title::before{content:'';display:block;width:4px;height:20px;border-radius:2px;background:var(--accent);}
+    .issue-list{display:flex;flex-direction:column;gap:16px;margin-bottom:48px;}
+    .issue-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+    .issue-header{display:flex;align-items:flex-start;gap:14px;padding:18px 20px 16px;border-bottom:1px solid var(--border);}
+    .issue-index{flex-shrink:0;width:28px;height:28px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--text-sec);margin-top:2px;}
+    .issue-title-group{flex:1;min-width:0;}
+    .issue-title{font-size:15px;font-weight:600;color:#fff;margin-bottom:4px;}
+    .issue-location{font-size:12px;color:var(--text-sec);font-family:'SF Mono','Fira Code',monospace;}
+    .severity-badge{flex-shrink:0;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;}
+    .sev-high{background:var(--high-bg);color:var(--high);border:1px solid var(--high-border);}
+    .sev-mid{background:var(--mid-bg);color:var(--mid);border:1px solid var(--mid-border);}
+    .sev-low{background:var(--low-bg);color:var(--low);border:1px solid var(--low-border);}
+    .issue-body{padding:16px 20px 18px 62px;}
+    .issue-desc{color:var(--text);margin-bottom:12px;font-size:13.5px;}
+    .issue-fix{background:var(--surface2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:10px 14px;font-size:13px;color:var(--text-sec);}
+    .issue-fix strong{color:var(--text);}
+    pre{background:#12141f;border:1px solid var(--border);border-radius:8px;padding:12px 14px;overflow-x:auto;font-size:12px;font-family:'SF Mono','Fira Code',monospace;color:#c9d1d9;margin:12px 0;line-height:1.5;}
+    .line-bad{color:var(--high);}.line-good{color:var(--pass);}.line-comment{color:#6e7681;}
+    .skip-notice{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 18px;font-size:13px;color:var(--text-sec);margin-bottom:40px;}
+    .skip-notice strong{color:var(--text);}
+    .report-footer{border-top:1px solid var(--border);padding-top:24px;font-size:12px;color:var(--text-sec);text-align:center;}
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div class="report-header">
+    <h1>{项目名} · Code Review 报告</h1>
+    <p>基于自定义规则，仅报告安全漏洞、明显 Bug 和性能风险。</p>
+    <div class="meta-row">
+      <div class="meta-item">📅 <strong>日期</strong> {YYYY-MM-DD}</div>
+      <div class="meta-item">🔖 <strong>分支</strong> {source_branch}</div>
+      <div class="meta-item">🛠 <strong>技术栈</strong> Vue 3 · Nuxt 4 · TypeScript · Pinia · Element Plus</div>
+    </div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card card-total"><div class="num">{总数}</div><div class="label">总问题数</div></div>
+    <div class="summary-card card-high"><div class="num">{高数}</div><div class="label">🔴 高</div></div>
+    <div class="summary-card card-mid"><div class="num">{中数}</div><div class="label">🟡 中</div></div>
+    <div class="summary-card card-low"><div class="num">{低数}</div><div class="label">🔵 低</div></div>
+    <div class="summary-card card-files"><div class="num">{文件数}</div><div class="label">涉及文件</div></div>
+  </div>
+
+  <div class="skip-notice">
+    ⏭️ 审查范围：<strong>app/pages/ · app/components/custom/</strong>，其余目录已跳过
+  </div>
+
+  <!-- 高危：无问题时删除此 section -->
+  <div class="section-title">🔴 高危问题（优先处理）</div>
+  <div class="issue-list">
+    <!-- 每条问题复制此 issue-card，序号连续递增 -->
+    <div class="issue-card">
+      <div class="issue-header">
+        <div class="issue-index">1</div>
+        <div class="issue-title-group">
+          <div class="issue-title">{问题标题}</div>
+          <div class="issue-location">{文件路径} · L{行号}</div>
+        </div>
+        <div class="severity-badge sev-high">高</div>
+      </div>
+      <div class="issue-body">
+        <div class="issue-desc">{问题描述}</div>
+        <pre><span class="line-bad">- {错误代码}</span>
+<span class="line-good">+ {正确代码}</span></pre>
+        <div class="issue-fix"><strong>修复：</strong>{修复建议}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 中危：无问题时删除此 section -->
+  <div class="section-title">🟡 中危问题</div>
+  <div class="issue-list">
+    <div class="issue-card">
+      <div class="issue-header">
+        <div class="issue-index">2</div>
+        <div class="issue-title-group">
+          <div class="issue-title">{问题标题}</div>
+          <div class="issue-location">{文件路径} · L{行号}</div>
+        </div>
+        <div class="severity-badge sev-mid">中</div>
+      </div>
+      <div class="issue-body">
+        <div class="issue-desc">{问题描述}</div>
+        <!-- 无需代码对比时可删除 pre 块 -->
+        <pre><span class="line-bad">- {错误代码}</span>
+<span class="line-good">+ {正确代码}</span></pre>
+        <div class="issue-fix"><strong>修复：</strong>{修复建议}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 低危：无问题时删除此 section -->
+  <div class="section-title">🔵 低危问题</div>
+  <div class="issue-list">
+    <div class="issue-card">
+      <div class="issue-header">
+        <div class="issue-index">3</div>
+        <div class="issue-title-group">
+          <div class="issue-title">{问题标题}</div>
+          <div class="issue-location">{文件路径} · L{行号}</div>
+        </div>
+        <div class="severity-badge sev-low">低</div>
+      </div>
+      <div class="issue-body">
+        <div class="issue-desc">{问题描述}</div>
+        <div class="issue-fix"><strong>修复：</strong>{修复建议}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="report-footer">
+    <p>审查范围：app/pages · app/components/custom</p>
+    <p style="margin-top:6px;">生成时间：{YYYY-MM-DD} &nbsp;·&nbsp; {项目名} Code Review</p>
+  </div>
+
+</div>
+</body>
+</html>
